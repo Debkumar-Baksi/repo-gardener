@@ -1,6 +1,6 @@
 {
-  "owner": "Debkumar-Baksi",
-  "exclude": ["Debkumar-Baksi", "repo-gardener"],
+  "owner": "",
+  "exclude": ["repo-gardener"],
   "opt_out_topic": "no-gardener",
   "repos_per_run": 2,
   "max_open_prs": 10,

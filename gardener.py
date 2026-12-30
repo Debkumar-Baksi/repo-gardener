@@ -73,15 +73,27 @@ def github(method, path, body=None):
         raise RuntimeError(f"GitHub {method} {path}: {error.code} {detail}") from None
 
 
+def find_owner(config):
+    """Whose repos to tend: config.json if set, else whoever owns this copy on GitHub."""
+    owner = config.get("owner") or os.environ.get("GITHUB_REPOSITORY_OWNER")
+    if not owner:
+        sys.exit('No owner found. When running locally, set "owner" in config.json '
+                 "or the GITHUB_REPOSITORY_OWNER environment variable.")
+    return owner
+
+
 def eligible_repos(config):
+    owner = find_owner(config)
     repos, page = [], 1
     while True:
-        batch = github("GET", f"/users/{config['owner']}/repos?type=owner&per_page=100&page={page}")
+        batch = github("GET", f"/users/{owner}/repos?type=owner&per_page=100&page={page}")
         repos += batch
         if len(batch) < 100:
             break
         page += 1
-    excluded = {name.lower() for name in config["exclude"]}
+    this_repo = os.environ.get("GITHUB_REPOSITORY", "").rpartition("/")[2]
+    # The profile repo (named after its owner) and this repo are never tended.
+    excluded = {name.lower() for name in [*config["exclude"], owner, this_repo]}
     return [
         r for r in repos
         if not (r["fork"] or r["archived"] or r["private"] or r["size"] == 0)

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>repo-gardener: upkeep for every public repo you own</title>
+<meta name="description" content="Formats code, writes READMEs, fixes small bugs and updates libraries through pull requests. Runs free on GitHub Actions.">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #eef3ef; --panel: #fbfdfb; --ink: #14251c; --soft: #4b6055; --line: #c9d6cd;
+  --accent: #17663c; --on-accent: #fff; --add: #d5efdc; --del: #f8dcd8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1713; --panel: #17211c; --ink: #e4ede7; --soft: #a0b3a8; --line: #2d3d34;
+    --accent: #7fd19f; --on-accent: #0f1713; --add: #1c4029; --del: #4b2724;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 system-ui, "Segoe UI", sans-serif; }
+.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:focus-visible, pre:focus-visible, .scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding: 1.25rem 0; }
+nav strong { margin-right: auto; }
+h1, h2 { line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.5rem); margin: 0 0 1.25rem; }
+h2 { font-size: 1.8rem; margin: 0 0 1rem; }
+h3 { font-size: 1.1rem; margin: 0 0 .25rem; }
+p { max-width: 62ch; margin: 0 0 1rem; }
+.hero { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; padding: 3rem 0 4.5rem; }
+.hero > *, .split > * { min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; margin-top: 1.75rem; }
+.button { background: var(--accent); color: var(--on-accent); padding: .7rem 1.2rem; border-radius: 6px; font-weight: 600; text-decoration: none; }
+.button:hover { text-decoration: underline; }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+figcaption { padding: .75rem 1rem; border-bottom: 1px solid var(--line); color: var(--soft); font-size: .925rem; }
+pre { margin: 0; padding: .75rem 0; overflow-x: auto; line-height: 1.65; }
+pre code { display: block; width: max-content; min-width: 100%; font-size: inherit; }
+pre span { display: block; padding: 0 1rem; }
+.add { background: var(--add); } .del { background: var(--del); }
+section { padding: 3.5rem 0; border-top: 1px solid var(--line); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: .8rem 1.25rem .8rem 0; border-bottom: 1px solid var(--line); }
+thead th { color: var(--soft); font-weight: 500; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+ul, ol { padding-left: 1.3rem; margin: 0; } li { margin-bottom: .75rem; max-width: 60ch; }
+.steps li { margin-bottom: 1.4rem; padding-left: .4rem; } .steps li::marker { color: var(--accent); font-weight: 700; }
+.steps p { margin: 0; color: var(--soft); }
+footer { border-top: 1px solid var(--line); padding: 2rem 0 3rem; color: var(--soft); }
+@media (max-width: 50rem) { .hero, .split { grid-template-columns: 1fr; gap: 2rem; } .hero { padding-top: 1.5rem; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <nav aria-label="Main">
+    <strong>repo-gardener</strong>
+    <a href="#how">How it works</a>
+    <a href="#setup">Setup</a>
+    <a href="https://github.com/Debkumar-Baksi/repo-gardener">GitHub</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Upkeep for every public repo you own</h1>
+      <p>repo-gardener formats code, writes READMEs, fixes small bugs and updates libraries. Each change is a pull request, so nothing changes until you merge it.</p>
+      <p>It runs on GitHub Actions and free services. You don't need a server.</p>
+      <div class="actions">
+        <a class="button" href="#setup">Set it up</a>
+        <a href="https://github.com/Debkumar-Baksi/repo-gardener/blob/main/docs/GUIDE.md">Read the full guide</a>
+      </div>
+    </div>
+    <figure>
+      <figcaption>From a real visit: <a href="https://github.com/Debkumar-Baksi/Slot_Machine/pull/2">Format code, Slot_Machine #2</a></figcaption>
+      <pre tabindex="0" aria-label="Code before and after formatting"><code><span class="del">-MAX_BET=100</span><span class="del">-MIN_BET=1</span><span class="add">+MAX_BET = 100</span><span class="add">+MIN_BET = 1</span><span>&nbsp;</span><span>&nbsp;ROWS = 3</span><span>&nbsp;COLS = 3</span><span>&nbsp;</span><span class="del">-symbol_count={</span><span class="del">-    "A":2,</span><span class="del">-    "B":4,</span><span class="del">-    "C":6,</span><span class="del">-    "D":8</span><span class="del">-}</span><span class="add">+symbol_count = {"A": 2, "B": 4, "C": 6, "D": 8}</span></code></pre>
+    </figure>
+  </div>
+
+  <section>
+    <h2>What it takes care of</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Jobs">
+      <table>
+        <thead><tr><th scope="col">Job</th><th scope="col">Done by</th><th scope="col">When</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Format code</th><td>ruff, prettier, clang-format, rustfmt</td><td>Hourly, 2 repos per run</td></tr>
+          <tr><th scope="row">Write a README and guide</th><td>Gemini free tier</td><td>Same visit</td></tr>
+          <tr><th scope="row">Fix small bugs</th><td>Gemini free tier, then a syntax check</td><td>Same visit</td></tr>
+          <tr><th scope="row">Update libraries</th><td>Renovate</td><td>Mondays</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="how" class="split">
+    <div>
+      <h2>How it works</h2>
+      <ul>
+        <li>It reads your repo list on every run, so new repos are found automatically and go first.</li>
+        <li>It opens up to two pull requests per visit: one for docs and one for code.</li>
+        <li>It comes back only after new commits, and at most every 14 days.</li>
+        <li>It slows down when 10 pull requests are waiting for you.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Know before you start</h2>
+      <ul>
+        <li>AI text and fixes can be wrong. Fixes pass a syntax check but are not run, so read them before merging.</li>
+        <li>Google may use free-tier content to improve its products. Only public code is sent.</li>
+        <li>Private repos, forks and archived repos are skipped.</li>
+        <li>To leave a repo alone, give it the topic <code>no-gardener</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="setup">
+    <h2>Set it up</h2>
+    <ol class="steps">
+      <li><h3>Fork the repo</h3><p><a href="https://github.com/Debkumar-Baksi/repo-gardener/fork">Create your fork</a> and keep it public, so Actions minutes stay free.</p></li>
+      <li><h3>Get a Gemini key</h3><p>Create one in <a href="https://aistudio.google.com/apikey">Google AI Studio</a> and leave billing off.</p></li>
+      <li><h3>Get a GitHub token</h3><p>Create a <a href="https://github.com/settings/personal-access-tokens/new">fine-grained token</a> for all repositories, with <a href="https://github.com/Debkumar-Baksi/repo-gardener/blob/main/docs/GUIDE.md#3-get-a-github-token">these permissions</a>.</p></li>
+      <li><h3>Save both as secrets</h3><p>In your fork, open Settings &gt; Secrets and variables &gt; Actions. Add <code>GEMINI_API_KEY</code> and <code>GARDENER_TOKEN</code>.</p></li>
+      <li><h3>Turn it on</h3><p>Enable both workflows in the Actions tab. Then run Tend repos with the name of one small repo.</p></li>
+    </ol>
+    <p>Stuck? The <a href="https://github.com/Debkumar-Baksi/repo-gardener/blob/main/docs/GUIDE.md#troubleshooting">troubleshooting table</a> lists common errors and fixes.</p>
+  </section>
+</main>
+<footer><div class="wrap">Open source under the <a href="https://github.com/Debkumar-Baksi/repo-gardener/blob/main/LICENSE">MIT license</a>.</div></footer>
+</body>
+</html>

@@ -32,6 +32,21 @@ class Tests(unittest.TestCase):
         order = [r["name"] for r in g.visit_order(repos, state, CONFIG, now)]
         self.assertEqual(order, ["brand_new", "old", "due"])
 
+    def test_owner_is_detected_and_own_repos_skipped(self):
+        def listed(name, **changes):
+            return {**repo(name), "fork": False, "archived": False, "private": False,
+                    "size": 5, "topics": [], **changes}
+        repos = [listed("app"), listed("Someone"), listed("my-gardener"), listed("f", fork=True),
+                 listed("no", topics=["no-gardener"]), listed("empty", size=0)]
+        config = {**CONFIG, "owner": "", "exclude": []}
+        env = {"GITHUB_REPOSITORY_OWNER": "someone", "GITHUB_REPOSITORY": "someone/my-gardener"}
+        with mock.patch.dict("os.environ", env), \
+                mock.patch.object(g, "github", return_value=repos) as api:
+            self.assertEqual([r["name"] for r in g.eligible_repos(config)], ["app"])
+        self.assertIn("/users/someone/", api.call_args.args[1])
+        with mock.patch.dict("os.environ", {}, clear=True), self.assertRaises(SystemExit):
+            g.find_owner(config)
+
     def test_edits_are_checked(self):
         (self.dir / "a.py").write_text("x = 1\ny = 2\ny = 2\n")
         edits = [
