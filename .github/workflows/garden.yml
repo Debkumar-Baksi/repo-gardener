@@ -1,0 +1,64 @@
+name: Tend repos
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "One repo to tend now (blank = next in line)"
+        required: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: garden
+
+jobs:
+  tend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Install formatters
+        run: |
+          pip install --quiet ruff clang-format
+          npm install --global --silent prettier
+
+      - name: Tend
+        env:
+          GARDENER_TOKEN: ${{ secrets.GARDENER_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REPO: ${{ inputs.repo }}
+        run: python gardener.py ${REPO:+--repo "$REPO"}
+
+      - name: Remember what was visited
+        if: always()
+        run: |
+          [ -f state.json ] || exit 0
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update visit log"
+          git pull --rebase
+          git push
+
+      # GitHub pauses schedules in repos that go quiet for 60 days.
+      - name: Keep the schedules alive
+        if: always()
+        continue-on-error: true
+        run: |
+          gh workflow enable garden.yml
+          gh workflow enable libraries.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

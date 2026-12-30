@@ -1,0 +1,9 @@
+{
+  "owner": "Debkumar-Baksi",
+  "exclude": ["Debkumar-Baksi", "repo-gardener"],
+  "opt_out_topic": "no-gardener",
+  "repos_per_run": 2,
+  "max_open_prs": 10,
+  "days_between_visits": 14,
+  "models": ["gemini-flash-latest", "gemini-3.5-flash-lite"]
+}
