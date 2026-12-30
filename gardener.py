@@ -49,6 +49,7 @@ SECRET_FILE = re.compile(
     r"(^|/)(\.env[^/]*|.*\.(pem|key|p12|pfx)|credentials[^/]*|secrets?\.[^/]*|id_rsa.*)$", re.I
 )
 MAX_FILE_CHARS, MAX_TOTAL_CHARS = 20_000, 200_000
+AI_TIMEOUT = 120  # seconds to wait for one answer before trying the next model
 
 
 class QuotaExhausted(Exception):
@@ -224,13 +225,15 @@ def ask_ai(prompt, models):
     limited, last_error = False, None
     for model in models:
         for attempt in range(2):
+            started = time.monotonic()
+            print(f"  asking {model}")
             request = urllib.request.Request(
                 f"{GEMINI}/{model}:generateContent", data=body, method="POST",
                 headers={"Content-Type": "application/json",
                          "x-goog-api-key": os.environ["GEMINI_API_KEY"]},
             )
             try:
-                with urllib.request.urlopen(request, timeout=300) as response:
+                with urllib.request.urlopen(request, timeout=AI_TIMEOUT) as response:
                     answer = json.load(response)
                 candidate = answer["candidates"][0]
                 if candidate.get("finishReason") != "STOP":
@@ -240,9 +243,11 @@ def ask_ai(prompt, models):
                 parsed = json.loads(text)
                 if not isinstance(parsed, dict):
                     raise ValueError("answer is not a JSON object")
+                print(f"  answered in {time.monotonic() - started:.0f}s")
                 return parsed
             except urllib.error.HTTPError as error:
                 last_error = f"{model}: HTTP {error.code} {error.read().decode(errors='replace')[:300]}"
+                print(f"  {last_error}")
                 if error.code == 429:
                     limited = True
                     break
@@ -250,6 +255,9 @@ def ask_ai(prompt, models):
                     break
             except (KeyError, IndexError, ValueError, OSError) as error:
                 last_error = f"{model}: {error}"
+                print(f"  {last_error}")
+                if isinstance(error, TimeoutError):
+                    break
             if attempt == 0:
                 time.sleep(15)
     if limited:
@@ -476,7 +484,7 @@ def tend(repo, config, dry_run):
 
 
 def main():
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo")

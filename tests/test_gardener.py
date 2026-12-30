@@ -59,6 +59,17 @@ class Tests(unittest.TestCase):
         self.assertNotIn("inside secrets.py", text)
         self.assertNotIn("inside credentials.js", text)
 
+    def test_slow_model_falls_through_to_the_next(self):
+        reply = mock.MagicMock()
+        reply.__enter__.return_value.read.return_value = (
+            b'{"candidates": [{"finishReason": "STOP", '
+            b'"content": {"parts": [{"text": "{\\"ok\\": 1}"}]}}]}')
+        with mock.patch.dict("os.environ", {"GEMINI_API_KEY": "fake"}), \
+                mock.patch.object(g.urllib.request, "urlopen",
+                                  side_effect=[TimeoutError("timed out"), reply]) as calls:
+            self.assertEqual(g.ask_ai("hi", ["slow", "fast"]), {"ok": 1})
+        self.assertIn("/fast:", calls.call_args.args[0].full_url)
+
     def test_full_visit_pushes_two_branches(self):
         """Real git against a local remote; only GitHub's API and the AI are faked."""
         remote, seed = self.dir / "remote.git", self.dir / "seed"
