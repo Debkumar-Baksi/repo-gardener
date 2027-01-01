@@ -1,4 +1,12 @@
 {
+  "Blog_Post_Recommendation": {
+    "sha": "f66fbc3b43e8baf526fed824b128d80179d51082",
+    "visited": "2027-01-01T13:17:51Z"
+  },
+  "Cat_or_Not": {
+    "sha": "bd95f564ea5932429a5b8be7dfabe3bd32976ea2",
+    "visited": "2027-01-01T13:13:44Z"
+  },
   "Codeforces": {
     "sha": "eabd27c0162c6780bfe535689ac7cc557b755a29",
     "visited": "2026-12-31T08:36:28Z"
